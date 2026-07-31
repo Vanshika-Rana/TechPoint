@@ -1,0 +1,74 @@
+zerops:
+  # Production setup: Nitro bundles all deps into .output/,
+  # no node_modules needed at runtime. Full-document SSR with
+  # TanStack Start server functions.
+  - setup: prod
+    build:
+      base: nodejs@22
+      buildCommands:
+        # npm install (not ci): TanStack Start / Nitro transitive
+        # deps may reject npm ci peer resolution on fresh scaffolds.
+        - npm install --ignore-scripts=false --min-release-age=0
+        - npm run build
+
+      deployFiles:
+        # Nitro output includes server bundle + static assets.
+        - .output
+
+      cache:
+        - node_modules
+        - .nitro
+
+    deploy:
+      readinessCheck:
+        httpGet:
+          port: 3000
+          path: /
+
+    run:
+      base: nodejs@22
+      prepareCommands:
+        # curl is used by the daily crontab below to trigger /api/rotate.
+        - sudo apk add --no-cache curl
+      ports:
+        - port: 3000
+          httpSupport: true
+      envVariables:
+        NODE_ENV: production
+        DATABASE_URL: ${db_connectionString}
+        CACHE_URL: ${cache_connectionString}
+      healthCheck:
+        httpGet:
+          port: 3000
+          path: /
+      crontab:
+        - timing: '0 0 * * *'
+          command: >-
+            curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_API_SECRET"
+            http://localhost:3000/api/rotate
+          allContainers: false
+      start: node .output/server/index.mjs
+
+  # Dev setup: deploys full source for SSH-based development.
+  # Developer SSHs in and runs `npm run dev`.
+  - setup: dev
+    build:
+      base: nodejs@22
+      os: ubuntu
+      buildCommands:
+        - npm install --ignore-scripts=false --min-release-age=0
+      deployFiles: ./
+      cache:
+        - node_modules
+
+    run:
+      base: nodejs@22
+      os: ubuntu
+      ports:
+        - port: 3000
+          httpSupport: true
+      envVariables:
+        NODE_ENV: development
+        DATABASE_URL: ${db_connectionString}
+        CACHE_URL: ${cache_connectionString}
+      start: zsc noop --silent
