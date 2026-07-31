@@ -1,97 +1,39 @@
-# TanStack Start Hello World Recipe App
+# TechPoint
 
-<!-- #ZEROPS_EXTRACT_START:intro# -->
-A server-rendered [TanStack Start](https://tanstack.com/start/latest) application with Nitro Node output and a sample server function, deployed on [Zerops](https://zerops.io).
-<!-- #ZEROPS_EXTRACT_END:intro# -->
+A daily tech-guessing game. One answer term a day, a company, a framework, an acronym, or a bit of dev slang, revealed through five hints that go from vague to obvious.
 
-Used within [TanStack Start Hello World recipe](https://app.zerops.io/recipes/tanstack-start-hello-world) for [Zerops](https://zerops.io) platform.
+**Play today's term: [techpoint.van.codes](https://techpoint.van.codes)**
 
-⬇️ **Full recipe page and deploy with one-click**
+**Watch it get built: [YouTube walkthrough](https://youtu.be/_Mu2bZBo6mA?si=4pkn4rSEE6-KVUQj)**
 
-[![Deploy on Zerops](https://github.com/zeropsio/recipe-shared-assets/blob/main/deploy-button/light/deploy-button.svg)](https://app.zerops.io/recipes/tanstack-start-hello-world?environment=small-production)
+## How it works
 
-![TanStack Start app](./public/tanstack-start-app.png)
+- Each day has one answer term and five ordered hints.
+- You get five guesses, any length, no restrictions.
+- Every guess reveals the next hint, plus a count: how many letters in your guess also appear in the answer, capped per letter by how many times it appears in the answer, so doubling up a letter can't inflate the score. No positions or colors are ever shown, just the count.
+- Solve it and you get a shareable result card: guess count, the day's average, and one-tap sharing to X, your device's native share sheet, or a copy button.
+- A new term rotates in automatically every night.
 
-## Integration Guide
+## Stack
 
-<!-- #ZEROPS_EXTRACT_START:integration-guide# -->
+- **[TanStack Start](https://tanstack.com/start/latest)**, React 19, server-rendered via Nitro
+- **Postgres**, daily terms, hint sets, and guess history
+- **Valkey**, today's live term and running stats, cached
+- **[Zerops](https://zerops.io)**, hosting, managed Postgres and Valkey, and the daily rotation job
 
-### 1. Adding `zerops.yaml`
+## Built with ZCP
 
-TanStack Start uses the [Nitro Vite plugin](https://tanstack.com/start/latest/docs/framework/react/guide/hosting#nitro) for Node.js deployment. Production output lives in `.output/`, the same Nitro pattern as Nuxt.
+This project was built end to end through **ZCP**, Zerops' control plane for AI coding agents, in conversation with Claude: provisioning Postgres and Valkey, writing the game logic and UI, wiring the daily rotation job, and deploying it, all from chat.
 
-```yaml
-zerops:
-  - setup: prod
-    build:
-      base: nodejs@22
-      buildCommands:
-        - npm install --ignore-scripts=false --min-release-age=0
-        - npm run build
-      deployFiles:
-        - .output
-      cache:
-        - node_modules
-        - .nitro
-    deploy:
-      readinessCheck:
-        httpGet:
-          port: 3000
-          path: /
-    run:
-      base: nodejs@22
-      ports:
-        - port: 3000
-          httpSupport: true
-      envVariables:
-        NODE_ENV: production
-      start: node .output/server/index.mjs
+## Started from a recipe
 
-  - setup: dev
-    build:
-      base: nodejs@22
-      os: ubuntu
-      buildCommands:
-        - npm install --ignore-scripts=false --min-release-age=0
-      deployFiles: ./
-      cache:
-        - node_modules
-    run:
-      base: nodejs@22
-      os: ubuntu
-      ports:
-        - port: 3000
-          httpSupport: true
-      envVariables:
-        NODE_ENV: development
-      start: zsc noop --silent
-```
+The app started from Zerops' [TanStack Start Hello World recipe](https://app.zerops.io/recipes/tanstack-start-hello-world), the base SSR and Nitro scaffold, then grew into the actual game on top of it.
 
-### 2. `vite.config.ts` essentials
-
-```ts
-import { tanstackStart } from '@tanstack/react-start/plugin/vite'
-import { defineConfig } from 'vite'
-import viteReact from '@vitejs/plugin-react'
-import { nitro } from 'nitro/vite'
-
-export default defineConfig({
-  plugins: [tanstackStart(), viteReact(), nitro()],
-})
-```
-
-### 3. Local development
+## Local development
 
 ```bash
 npm install --ignore-scripts=false --min-release-age=0
 npm run dev
 ```
 
-Production smoke test:
-
-```bash
-npm run build
-npm run start
-```
-
-<!-- #ZEROPS_EXTRACT_END:integration-guide# -->
+Needs `DATABASE_URL` (Postgres) and `CACHE_URL` (Valkey) in the environment. See `zerops.yaml` for how those are wired on Zerops.
